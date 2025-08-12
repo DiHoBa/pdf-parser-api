@@ -1,24 +1,16 @@
 {
-	"name": "myparser",
-	"version": "0.0.0",
-	"private": true,
-	"scripts": {
-		"deploy": "wrangler deploy",
-		"dev": "wrangler dev",
-		"start": "wrangler dev",
-		"test": "vitest",
-		"cf-typegen": "wrangler types"
-	},
-	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.8.19",
-		"typescript": "^5.5.2",
-		"vitest": "~3.2.0",
-		"wrangler": "^4.28.1"
-	},
-	"dependencies": {
-		"pdf-lib": "^1.17.1",
-		"pdfjs-dist": "^5.4.54",
-		"unzipit": "^1.4.3",
-		"xlsx": "^0.18.5"
-	}
+  "name": "pdf-parser-api",
+  "version": "1.0.0",
+  "description": "API zum Verarbeiten von PDFs",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "body-parser": "^2.2.0",
+    "express": "^4.21.2",
+    "node-fetch": "^3.3.2",
+    "pdf-parse": "^1.1.1"
+  }
 }

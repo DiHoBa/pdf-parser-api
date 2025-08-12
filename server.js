@@ -1,46 +1,45 @@
-import express from "express";
-import pdf from "pdf-parse";
-import fetch from "node-fetch";
+import fs from "fs";
 import bodyParser from "body-parser";
+import express from "express";
+import fetch from "node-fetch";
+
+let pdfParse; // wird erst bei Bedarf geladen
+async function ensurePdfParse() {
+  if (!pdfParse) {
+    const mod = await import("pdf-parse/lib/pdf-parse.js"); // nur Parser, ohne Demo-Datei
+    pdfParse = mod.default || mod;
+  }
+}
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+app.use(express.json());
 
-app.use(bodyParser.raw({ type: "application/pdf", limit: "50mb" }));
-app.use(bodyParser.json({ limit: "50mb" }));
-
-// Status-Check
-app.get("/", (req, res) => {
-  res.json({ ok: true, service: "pdf-parser", status: "up" });
-});
-
-// PDF-Parsing Endpoint
+// POST /parse-pdf mit { "url": "https://..." }
 app.post("/parse-pdf", async (req, res) => {
   try {
-    let pdfBuffer;
-
-    // Direkt PDF im Body
-    if (req.is("application/pdf")) {
-      pdfBuffer = req.body;
-    }
-    // PDF per URL in JSON
-    else if (req.body?.url) {
-      const r = await fetch(req.body.url);
-      if (!r.ok) throw new Error("PDF download failed");
-      pdfBuffer = await r.arrayBuffer();
+    const { url } = req.body;
+    if (!url) {
+      return res.status(400).json({ error: "Keine URL angegeben" });
     }
 
-    if (!pdfBuffer) {
-      return res.status(400).json({ ok: false, error: "No PDF provided" });
+    // PDF von der angegebenen URL laden
+    const r = await fetch(url);
+    if (!r.ok) {
+      return res.status(400).json({ error: "PDF konnte nicht geladen werden" });
     }
+    const buf = await r.arrayBuffer();
 
-    const data = await pdf(Buffer.from(pdfBuffer));
-    res.json({ ok: true, text: data.text, info: data.info });
+    // pdf-parse laden
+    await ensurePdfParse();
+
+    // Text auslesen
+    const data = await pdfParse(Buffer.from(buf));
+    res.json({ text: data.text, info: data.info });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
+    console.error(err);
+    res.status(500).json({ error: "Fehler beim PDF-Parsing" });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`PDF Parser API running on port ${PORT}`);
-});
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server läuft auf Port ${PORT}`));
